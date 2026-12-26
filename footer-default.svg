@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="404" viewBox="0 0 1600 404" role="img" aria-label="Red silk waves and a black card">
+  <defs>
+    <linearGradient id="cardBase" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4B4C50"/>
+      <stop offset=".32" stop-color="#1E1F22"/>
+      <stop offset=".68" stop-color="#111214"/>
+      <stop offset="1" stop-color="#2D2E31"/>
+    </linearGradient>
+    <linearGradient id="cardShine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".3"/>
+      <stop offset=".45" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="chipBase" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ECEDEF"/>
+      <stop offset=".5" stop-color="#AEB2B8"/>
+      <stop offset="1" stop-color="#E1E3E6"/>
+    </linearGradient>
+    <radialGradient id="leftRed" cx=".2" cy="1" r="1">
+      <stop offset="0" stop-color="#8E0D22"/>
+      <stop offset=".48" stop-color="#C31835"/>
+      <stop offset=".8" stop-color="#E06A80" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rightRed" cx=".82" cy="1" r="1">
+      <stop offset="0" stop-color="#9D1028"/>
+      <stop offset=".5" stop-color="#C71D3A"/>
+      <stop offset=".82" stop-color="#E47A90" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="redSilk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F08CA0" stop-opacity=".2"/>
+      <stop offset=".38" stop-color="#D94A65" stop-opacity=".8"/>
+      <stop offset=".74" stop-color="#B31330"/>
+      <stop offset="1" stop-color="#7F091E"/>
+    </linearGradient>
+    <linearGradient id="redSilkSoft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E78499" stop-opacity=".15"/>
+      <stop offset=".55" stop-color="#D03A57" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#A5112C" stop-opacity=".85"/>
+    </linearGradient>
+    <radialGradient id="whiteMist" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".98"/>
+      <stop offset=".55" stop-color="#FFFFFF" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cardFog" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".92"/>
+      <stop offset=".5" stop-color="#FFFFFF" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur36" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="36"/>
+    </filter>
+    <filter id="blur20" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <filter id="blur10" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <filter id="blur5" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <filter id="cardShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#201318" flood-opacity=".22"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="404" fill="#FFFFFF"/>
+
+  <!-- Left red silk waves -->
+  <ellipse cx="70" cy="390" rx="230" ry="150" fill="url(#leftRed)" filter="url(#blur20)"/>
+  <g filter="url(#blur10)" opacity=".94">
+    <path d="M-30 404 L-30 270 C12 286 42 238 70 224 C64 270 108 271 110 305 C112 338 150 330 167 354 C183 376 208 394 238 404 Z" fill="url(#redSilk)"/>
+    <path d="M-20 404 L-20 330 C23 344 56 288 91 294 C118 299 122 343 158 356 C190 368 208 390 228 404 Z" fill="url(#redSilkSoft)" opacity=".72"/>
+    <path d="M25 404 C36 357 20 334 47 312 C58 302 50 278 35 268 C79 282 89 315 76 337 C64 358 92 383 116 404 Z" fill="#F5A3B2" opacity=".42"/>
+    <path d="M128 404 C131 366 165 356 184 340 C199 327 198 306 180 298 C214 308 223 340 204 359 C187 376 208 392 228 404 Z" fill="#F59AAF" opacity=".35"/>
+  </g>
+  <g filter="url(#blur5)" opacity=".8">
+    <path d="M-20 320 C30 334 64 290 93 274 C112 264 110 238 100 222 C128 248 116 290 88 306 C58 323 43 344 28 362 C17 375 0 380 -20 372 Z" fill="#E56D86" opacity=".55"/>
+    <path d="M18 404 C26 370 62 351 84 333 C99 321 101 302 94 288 C118 304 120 332 102 350 C82 370 68 386 63 404 Z" fill="#7E0A1E" opacity=".36"/>
+  </g>
+
+  <!-- Right red silk waves -->
+  <ellipse cx="1535" cy="392" rx="240" ry="160" fill="url(#rightRed)" filter="url(#blur20)"/>
+  <g filter="url(#blur10)" opacity=".95">
+    <path d="M1630 404 L1630 252 C1594 270 1562 239 1537 224 C1546 263 1508 282 1496 310 C1482 341 1442 337 1425 360 C1408 382 1380 396 1355 404 Z" fill="url(#redSilkSoft)"/>
+    <path d="M1620 404 L1620 310 C1584 330 1550 298 1516 297 C1484 296 1474 337 1438 352 C1404 366 1388 388 1372 404 Z" fill="url(#redSilk)" opacity=".86"/>
+    <path d="M1560 404 C1553 365 1570 340 1543 320 C1530 310 1545 280 1564 263 C1520 275 1504 310 1519 334 C1534 357 1505 383 1486 404 Z" fill="#F7AFBC" opacity=".46"/>
+    <path d="M1440 404 C1447 367 1414 354 1397 335 C1383 320 1392 300 1410 292 C1375 302 1359 334 1378 355 C1397 376 1375 392 1356 404 Z" fill="#F7AFBC" opacity=".33"/>
+  </g>
+  <g filter="url(#blur5)" opacity=".82">
+    <path d="M1620 334 C1580 350 1552 308 1520 285 C1497 269 1488 245 1494 224 C1463 252 1473 294 1504 314 C1538 336 1555 354 1572 378 C1584 392 1600 396 1620 386 Z" fill="#E56D86" opacity=".55"/>
+    <path d="M1580 404 C1573 372 1540 354 1520 337 C1504 323 1502 302 1509 288 C1485 304 1483 333 1501 351 C1521 371 1536 386 1541 404 Z" fill="#7E0A1E" opacity=".33"/>
+  </g>
+
+  <!-- Floating black card -->
+  <g transform="rotate(24 1178 222)" filter="url(#cardShadow)">
+    <rect x="1040" y="136" width="276" height="172" rx="16" fill="url(#cardBase)" stroke="#626368" stroke-width="1.2"/>
+    <rect x="1047" y="143" width="262" height="158" rx="11" fill="none" stroke="#FFFFFF" stroke-opacity=".12" stroke-width="1"/>
+    <path d="M1040 152 C1100 120 1172 112 1316 146 L1316 136 L1056 136 C1047 136 1040 143 1040 152 Z" fill="url(#cardShine)"/>
+    <path d="M1040 252 C1126 288 1222 274 1316 236 L1316 292 C1316 301 1309 308 1300 308 L1056 308 C1047 308 1040 301 1040 292 Z" fill="#0B0C0E" opacity=".34"/>
+    <rect x="1065" y="181" width="36" height="28" rx="5" fill="url(#chipBase)" stroke="#858A91" stroke-width=".8"/>
+    <path d="M1065 190 H1101 M1065 199 H1101 M1083 181 V209 M1073 181 V209 M1093 181 V209" fill="none" stroke="#7D8289" stroke-opacity=".68" stroke-width=".8"/>
+    <text x="1113" y="206" fill="#E4E5E7" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="600" letter-spacing=".6">FRAUD ERNROLL</text>
+    <text x="1066" y="254" fill="#BFC1C5" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600" letter-spacing="2.2">STORE</text>
+    <text x="1248" y="243" fill="#D8D9DC" font-family="Arial, Helvetica, sans-serif" font-size="14" font-style="italic" font-weight="800" letter-spacing=".6">VISA</text>
+  </g>
+
+  <!-- Mist that blends the card and silk into the white background -->
+  <ellipse cx="1186" cy="318" rx="188" ry="48" fill="url(#cardFog)" filter="url(#blur10)"/>
+  <ellipse cx="1200" cy="382" rx="240" ry="50" fill="url(#whiteMist)" filter="url(#blur20)"/>
+  <ellipse cx="800" cy="418" rx="430" ry="44" fill="url(#whiteMist)" filter="url(#blur20)"/>
+</svg>

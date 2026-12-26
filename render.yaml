@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: drop-store
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
