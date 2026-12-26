@@ -88,7 +88,7 @@
 
       <div class="customizer" id="customizer">
         <div class="customizer-backdrop" id="customizerBackdrop" hidden></div>
-        <div class="customizer-panel" role="dialog" aria-modal="true" aria-label="Customize header" hidden>
+        <div class="customizer-panel" id="customizerPanel" role="dialog" aria-modal="true" aria-label="Customize header" hidden>
           <div class="customizer-head">
             <div>
               <span class="customizer-kicker">CUSTOMIZE</span>
@@ -134,26 +134,24 @@
                 <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
                 Upload
               </label>
-                <input class="file-input" id="logoInput" type="file" accept="image/png,image/svg+xml,image/webp" aria-labelledby="logoLabel">
-              </div>
+              <input class="file-input" id="logoInput" type="file" accept="image/png,image/svg+xml,image/webp" aria-labelledby="logoLabel">
             </div>
+          </div>
 
-            <div class="customizer-field">
-              <label class="customizer-label" for="brandNameInput">Brand text (shown when no logo is uploaded)</label>
-              <input class="customizer-input" id="brandNameInput" type="text" maxlength="20" autocomplete="off" spellcheck="false" value="DROP STORE">
-              <p class="customizer-hint">First word goes on line one. The rest goes on line two.</p>
-            </div>
+          <div class="customizer-field">
+            <label class="customizer-label" for="brandNameInput">Brand text (shown when no logo is uploaded)</label>
+            <input class="customizer-input" id="brandNameInput" type="text" maxlength="20" autocomplete="off" spellcheck="false" value="DROP STORE">
+            <p class="customizer-hint">First word goes on line one. The rest goes on line two.</p>
+          </div>
 
-            <p class="customizer-status" id="customizerStatus" role="status" aria-live="polite" hidden></p>
+          <p class="customizer-status" id="customizerStatus" role="status" aria-live="polite" hidden></p>
 
-            <div class="customizer-foot">
-              <button class="customizer-reset-all" id="brandResetAll" type="button">Reset to Default</button>
-              <a class="customizer-download" id="downloadLink" href="drop-store-files.zip" download>
-                <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
-                <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-                Download site files (.zip)
-              </a>
-            </div>
+          <div class="customizer-foot">
+            <button class="customizer-reset-all" id="brandResetAll" type="button">Reset to Default</button>
+            <a class="customizer-download" id="downloadLink" href="drop-store-files.zip" download>
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+              Download site files (.zip)
+            </a>
           </div>
         </div>
       </div>
@@ -166,7 +164,7 @@
       <button class="nav-tile" type="button" data-page="tutorials"><span class="nav-label">TUTORIALS</span></button>
       <button class="nav-tile" type="button" data-page="vouchers"><span class="nav-label">VOUCHERS</span></button>
       <button class="nav-tile" type="button" data-page="how-it-works"><span class="nav-label">HOW IT WORKS</span></button>
-      <button class="nav-tile" type="button" data-page="tutorials"><span class="nav-label">TERMS &amp; RULES</span></button>
+      <button class="nav-tile" type="button" data-page="terms"><span class="nav-label">TERMS &amp; RULES</span></button>
       <button class="nav-tile" type="button" data-page="order-lookup"><span class="nav-label">ORDER LOOKUP</span></button>
     </nav>
 
@@ -202,7 +200,7 @@
             <ul class="schedule-list" id="scheduleList" aria-label="Daily restock times">
               <li class="schedule-row"><span class="schedule-main"><span class="drop-name">1st drop</span><span class="drop-dash">-</span><span class="drop-time">14:00</span></span></li>
               <li class="schedule-row"><span class="schedule-main"><span class="drop-name">2nd drop</span><span class="drop-dash">-</span><span class="drop-time">17:00</span></span></li>
-              <li class="schedule-row"><span class="schedule-main"><span class="drop-name">3rd drop</span><span class="drop-dash">-</span><span class="drop-time">17:00</span></span></li>
+              <li class="schedule-row"><span class="schedule-main"><span class="drop-name">3rd drop</span><span class="drop-dash">-</span><span class="drop-dash">-</span><span class="drop-time">20:00</span></span></li>
             </ul>
           </div>
         </div>
@@ -218,7 +216,7 @@
         <h1 class="page-title" id="pageViewTitle"></h1>
         <article class="page-card">
           <h2 class="page-subheading" id="pageSubheading"><span class="page-sub-flag" aria-hidden="true">🇺🇸</span><span id="pageSubheadingText"></span></h2>
-        <div class="page-body" id="pageBody"></div>
+          <div class="page-body" id="pageBody"></div>
         </article>
       </section>
     </main>
@@ -239,7 +237,7 @@
           <span class="sheet-eyebrow" id="sheetEyebrow"></span>
           <h2 id="sheetTitle"></h2>
         </div>
-        <button class="sheet-close" type="button" data-admin-close aria-label="Close panel">
+        <button class="sheet-close" id="sheetClose" type="button" aria-label="Close panel">
           <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
         </button>
       </header>
@@ -272,7 +270,7 @@
       <div class="admin-body" id="adminBody" role="tabpanel" aria-labelledby="adminTab-catalog" tabindex="-1"></div>
 
       <footer class="admin-foot">
-        <p class="admin-status" id="adminStatus" role="status" aria-live="polite" hidden></p>
+        <p class="admin-status" id="adminStatus" role="status" aria-live="assertive" hidden></p>
         <input class="file-input" id="adminImportInput" type="file" accept="application/json,.json">
       </footer>
     </section>
@@ -303,7 +301,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
-    <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+    <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
     <span id="toastText"></span>
   </div>
 
