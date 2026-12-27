@@ -1,0 +1,29 @@
+name: Sync admin files from live site
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-from-live.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download live app files
+        run: |
+          curl -fsSL "https://drop-store-csxhi6.freebuff.site/app.js?v=${{ github.run_id }}" -o app.js
+          curl -fsSL "https://drop-store-csxhi6.freebuff.site/" -o index.html
+          ls -l app.js index.html
+          test "$(wc -c < app.js)" -gt 100000
+          test "$(wc -c < index.html)" -gt 10000
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.js index.html
+          git diff --cached --quiet || git commit -m "Sync admin files from live site"
+          git push origin main
