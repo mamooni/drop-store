@@ -2789,6 +2789,8 @@
       + '<input class="file-input" id="adminFaviconInput" type="file" accept="image/jpeg,image/png,image/webp">'
       + '<button class="admin-link-btn" type="button" data-admin-action="reset-favicon" id="adminFaviconReset"' + (hasFavicon ? '' : ' hidden') + '>Use default browser tab image</button>'
       + '</div>'
+      + '</div>'
+      + '</div>'
       + '<div class="admin-card">'
       + '<div class="admin-card-head"><div><h3>Brand text &amp; Telegram checkout</h3><p>Buy, Copy and LIVE SUPPORT use this Telegram username. The brand text shows in the header only when no logo is uploaded.</p></div></div>'
       + '<div class="admin-grid">'
