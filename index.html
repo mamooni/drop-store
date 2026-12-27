@@ -7,6 +7,7 @@
   <meta name="description" content="DROP STORE — curated digital goods with scheduled inventory drops, live countdowns, and instant delivery.">
   <title>DROP STORE — Daily Digital Drops</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preload" href="plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -76,6 +77,10 @@
         </span>
         <img class="brand-logo-img" id="brandLogoImg" alt="" draggable="false" hidden>
       </a>
+
+      <button class="customize-toggle" id="customizeToggle" type="button" data-customize-open aria-label="Customize header images" aria-expanded="false">
+        <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+      </button>
 
       <div class="quick-actions" role="group" aria-label="Quick actions">
         <button class="pill pill--live" type="button" data-action="live-support">

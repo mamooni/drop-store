@@ -1215,14 +1215,15 @@
   function isAllowedImageFile(file, allowedTypes) {
     return Boolean(file) && (allowedTypes.indexOf(file.type) !== -1 || isAvifFile(file));
   }
-  const brandState = { name: BRAND_DEFAULTS.name, title: BRAND_DEFAULTS.title, banner: '', logo: '', footer: '', telegram: DEFAULT_TELEGRAM, nav: Object.assign({}, NAV_DEFAULTS) };
+  const brandState = { name: BRAND_DEFAULTS.name, title: BRAND_DEFAULTS.title, banner: '', logo: '', footer: '', favicon: '', telegram: DEFAULT_TELEGRAM, nav: Object.assign({}, NAV_DEFAULTS) };
 
-  const heroBgImg = $('heroBgImg');
+  const FAVICON_DEFAULT = 'favicon.svg';
   const brandLink = $('brandLink');
   const brandText = $('brandText');
   const brandLine1 = $('brandLine1');
   const brandLine2 = $('brandLine2');
   const brandLogoImg = $('brandLogoImg');
+  const faviconLink = document.querySelector('link[rel="icon"]');
   const brandNameInput = $('brandNameInput');
   const customizeToggle = $('customizeToggle');
   const customizer = $('customizer');
@@ -1250,6 +1251,7 @@
     if (typeof raw.name === 'string' && raw.name.trim()) brandState.name = raw.name.slice(0, 20);
     if (typeof raw.title === 'string' && raw.title.trim()) brandState.title = raw.title.slice(0, 80);
     if (isImageData(raw.banner)) brandState.banner = raw.banner;
+    if (isImageData(raw.favicon)) brandState.favicon = raw.favicon;
     if (isImageData(raw.logo)) brandState.logo = raw.logo;
     if (isImageData(raw.footer)) brandState.footer = raw.footer;
     if (typeof raw.telegram === 'string' && /^[A-Za-z0-9_]{3,32}$/.test(raw.telegram)) brandState.telegram = raw.telegram;
@@ -1331,6 +1333,7 @@
       node.textContent = displayName;
     });
     applyNavLabels();
+    updateFaviconFallback();
     const activePageTitle = typeof pageKeyFromHash === 'function' && isInfoPageKey(pageKeyFromHash()) ? getInfoPage(pageKeyFromHash()).title : '';
     document.title = activePageTitle ? activePageTitle + ' — ' + displayName : storeTitle(displayName);
   }
@@ -1458,13 +1461,15 @@
       customizeOpeners.forEach(function (button) {
         button.addEventListener('click', function () { setCustomizerOpen(true, button); });
       });
+      if (customizeToggle) customizeToggle.addEventListener('click', function () {
+        setCustomizerOpen(Boolean(customizerPanel && customizerPanel.hidden), customizeToggle);
+      });
       if (customizerBackdrop) {
         customizerBackdrop.addEventListener('click', function () { setCustomizerOpen(false); });
       }
       customizerClose.addEventListener('click', function () { setCustomizerOpen(false); });
       document.addEventListener('keydown', function (event) {
-        if (event.key !== 'Escape' || customizerPanel.hidden) return;
-        setCustomizerOpen(false);
+        if (event.key === 'Escape' && customizerPanel && !customizerPanel.hidden) setCustomizerOpen(false);
       });
 
       brandNameInput.addEventListener('input', function () {
@@ -2751,6 +2756,7 @@
     const hasBanner = Boolean(brandState.banner);
     const hasLogo = Boolean(brandState.logo);
     const hasFooter = Boolean(brandState.footer);
+    const hasFavicon = Boolean(brandState.favicon);
 
     return '<form class="admin-form" data-admin-form="admin-settings" novalidate>'
       + '<div class="admin-card">'
@@ -2775,8 +2781,13 @@
       + '<input class="file-input" id="adminFooterInput" type="file" accept="image/jpeg,image/png,image/webp">'
       + '<button class="admin-link-btn" type="button" data-admin-action="reset-footer" id="adminFooterReset"' + (hasFooter ? '' : ' hidden') + '>Use default footer image</button>'
       + '</div>'
-      + '</div>'
-      + '<div class="admin-form-actions"><button class="admin-link-btn" type="button" data-admin-action="reset-header">Reset header images and brand text to default</button></div>'
+      + '<div class="admin-upload-card"><span class="admin-label">4. Browser tab image (favicon)</span>'
+      + '<span class="upload-preview upload-preview--footer admin-upload-preview admin-upload-preview--footer" id="adminFaviconPreview" aria-hidden="true"><img id="adminFaviconPreviewImg" alt="" src="' + esc(brandState.favicon || 'favicon.svg') + '"></span>'
+      + '<p class="admin-hint">JPG, PNG or WebP works best. A square image such as 128 × 128 fits best. The image stays in your browser until you press Publish to live site.</p>'
+      + '<p class="admin-hint" id="adminFaviconMeta">' + (brandState.favicon ? 'Custom browser tab image added.' : 'Default: the red drop icon.') + '</p>'
+      + '<label class="upload-btn admin-upload-btn" for="adminFaviconInput">' + icon('upload') + ' Upload browser tab image</label>'
+      + '<input class="file-input" id="adminFaviconInput" type="file" accept="image/jpeg,image/png,image/webp">'
+      + '<button class="admin-link-btn" type="button" data-admin-action="reset-favicon" id="adminFaviconReset"' + (hasFavicon ? '' : ' hidden') + '>Use default browser tab image</button>'
       + '</div>'
       + '<div class="admin-card">'
       + '<div class="admin-card-head"><div><h3>Brand text &amp; Telegram checkout</h3><p>Buy, Copy and LIVE SUPPORT use this Telegram username. The brand text shows in the header only when no logo is uploaded.</p></div></div>'
@@ -2832,9 +2843,13 @@
     const logoWrap = $('adminLogoPreview');
     const logoImg = $('adminLogoPreviewImg');
     const logoMeta = $('adminLogoMeta');
+    const faviconPreview = $('adminFaviconPreviewImg');
+    const faviconMeta = $('adminFaviconMeta');
+    const faviconReset = $('adminFaviconReset');
     const footerImg = $('adminFooterPreviewImg');
     const footerMeta = $('adminFooterMeta');
     const footerReset = $('adminFooterReset');
+    const hasFavicon = Boolean(brandState.favicon);
     const hasLogo = Boolean(brandState.logo);
     const hasFooter = Boolean(brandState.footer);
 
@@ -2856,7 +2871,27 @@
       ? 'Custom footer image added. It is shown at the bottom of every page.'
       : 'Default: red silk and card artwork. JPG, PNG or WebP works best.';
     if (footerReset) footerReset.hidden = !hasFooter;
+    if (faviconPreview) faviconPreview.src = brandState.favicon || FAVICON_DEFAULT;
+    if (faviconMeta) faviconMeta.textContent = hasFavicon
+      ? 'Custom browser tab image added. It shows next to your store name in the browser tab.'
+      : 'Default: the red drop icon. JPG, PNG or WebP works best.';
+    if (faviconReset) faviconReset.hidden = !hasFavicon;
+    updateFaviconFallback();
   }
+
+  function updateFaviconFallback() {
+    if (!faviconLink) return;
+    const hasCustom = Boolean(brandState.favicon);
+    const href = hasCustom ? brandState.favicon : FAVICON_DEFAULT;
+    const links = document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]');
+    Array.prototype.forEach.call(links, function (link) {
+      link.href = href;
+      if (link.getAttribute('rel') === 'icon') link.setAttribute('type', hasCustom ? 'image/png' : 'image/svg+xml');
+      if (hasCustom) link.removeAttribute('data-fallback');
+      else link.setAttribute('data-fallback', 'true');
+    });
+  }
+
 
   function renderAdmin(focusSelector) {
     if (!adminLayer || !adminBody) return;
@@ -4086,36 +4121,39 @@
     const file = input.files && input.files[0];
     if (!file) return;
     const isBanner = kind === 'banner';
+    const isFavicon = kind === 'favicon';
     const isFooter = kind === 'footer';
-    const allowedTypes = (isBanner || isFooter) ? ['image/jpeg', 'image/png', 'image/webp'] : ['image/png', 'image/svg+xml', 'image/webp'];
+    const allowedTypes = (isBanner || isFooter || isFavicon) ? ['image/jpeg', 'image/png', 'image/webp'] : ['image/png', 'image/svg+xml', 'image/webp'];
 
     if (allowedTypes.indexOf(file.type) === -1) {
-      setAdminStatus(isFooter ? 'Choose a JPG, PNG or WebP image for the footer.' : (isBanner ? 'Choose a JPG, PNG or WebP image for the banner.' : 'Choose a PNG, SVG or WebP image for the logo.'), true);
+      setAdminStatus(isFavicon ? 'Choose a JPG, PNG or WebP image for the browser tab.' : (isFooter ? 'Choose a JPG, PNG or WebP image for the footer.' : (isBanner ? 'Choose a JPG, PNG or WebP image for the banner.' : 'Choose a PNG, SVG or WebP image for the logo.')), true);
       input.value = '';
       return;
     }
 
-    const previous = isFooter ? brandState.footer : (isBanner ? brandState.banner : brandState.logo);
-    setAdminStatus(isFooter ? 'Preparing footer image…' : (isBanner ? 'Preparing banner…' : 'Preparing logo…'), false);
+    const previous = isFavicon ? brandState.favicon : (isFooter ? brandState.footer : (isBanner ? brandState.banner : brandState.logo));
+    setAdminStatus(isFavicon ? 'Preparing browser tab image…' : (isFooter ? 'Preparing footer image…' : (isBanner ? 'Preparing banner…' : 'Preparing logo…')), false);
     input.disabled = true;
 
     try {
-      const dataUrl = isFooter
-        ? await prepareImage(file, 1600, 500, 'image/jpeg')
-        : (isBanner ? await prepareImage(file, 1600, 360, 'image/jpeg') : await prepareImage(file, 360, 160, 'image/png'));
-      if (isFooter) brandState.footer = dataUrl;
+      const dataUrl = isFavicon
+        ? await prepareImage(file, 256, 256, 'image/png')
+        : (isFooter ? await prepareImage(file, 1600, 500, 'image/jpeg') : (isBanner ? await prepareImage(file, 1600, 360, 'image/jpeg') : await prepareImage(file, 360, 160, 'image/png')));
+      if (isFavicon) brandState.favicon = dataUrl;
+      else if (isFooter) brandState.footer = dataUrl;
       else if (isBanner) brandState.banner = dataUrl;
       else brandState.logo = dataUrl;
 
       if (!persistBrand()) {
-        if (isFooter) brandState.footer = previous;
+        if (isFavicon) brandState.favicon = previous;
+        else if (isFooter) brandState.footer = previous;
         else if (isBanner) brandState.banner = previous;
         else brandState.logo = previous;
         throw new Error('The browser could not save this image. Try a smaller image.');
       }
       applyBrand();
       updateAdminImagePreviews();
-      setAdminStatus(isFooter ? 'Footer image saved. It now shows at the bottom of every page.' : (isBanner ? 'Banner image saved. It now shows across the top of the store.' : 'Logo image saved. It now shows in the header.'), false);
+      setAdminStatus(isFavicon ? 'Browser tab image saved. It now shows next to your store name in the browser tab.' : (isFooter ? 'Footer image saved. It now shows at the bottom of every page.' : (isBanner ? 'Banner image saved. It now shows across the top of the store.' : 'Logo image saved. It now shows in the header.')), false);
     } catch (error) {
       setAdminStatus((error && error.message) || 'Could not use that image. Try another file.', true);
     } finally {
@@ -4123,6 +4161,7 @@
       input.value = '';
     }
   }
+
 
   function handleResetFooterFromAdmin() {
     brandState.footer = '';
@@ -4253,6 +4292,7 @@
         banner: brandState.banner,
         logo: brandState.logo,
         footer: brandState.footer,
+        favicon: brandState.favicon,
         nav: Object.assign({}, brandState.nav),
         adminPin: getAdminPin()
       },
@@ -4328,7 +4368,7 @@
       const nextCatalog = normalizeCatalog(rawCatalog);
       const settings = data && typeof data === 'object' ? (data.settings || data.brand || null) : null;
       const previousCatalog = catalogState;
-      const previousBrand = { name: brandState.name, title: brandState.title, banner: brandState.banner, logo: brandState.logo, footer: brandState.footer, telegram: brandState.telegram, nav: Object.assign({}, brandState.nav) };
+      const previousBrand = { name: brandState.name, title: brandState.title, banner: brandState.banner, logo: brandState.logo, footer: brandState.footer, favicon: brandState.favicon, telegram: brandState.telegram, nav: Object.assign({}, brandState.nav) };
       const previousPin = getAdminPin();
       let nextPin = previousPin;
 
@@ -4340,6 +4380,7 @@
         if (Object.prototype.hasOwnProperty.call(settings, 'banner')) brandState.banner = isImageData(settings.banner) ? settings.banner : '';
         if (Object.prototype.hasOwnProperty.call(settings, 'logo')) brandState.logo = isImageData(settings.logo) ? settings.logo : '';
         if (Object.prototype.hasOwnProperty.call(settings, 'footer')) brandState.footer = isImageData(settings.footer) ? settings.footer : '';
+        if (Object.prototype.hasOwnProperty.call(settings, 'favicon')) brandState.favicon = isImageData(settings.favicon) ? settings.favicon : '';
         if (typeof settings.telegram === 'string') {
           const importedHandle = settings.telegram.trim().replace(/^@+/, '');
           if (/^[A-Za-z0-9_]{3,32}$/.test(importedHandle)) brandState.telegram = importedHandle;
@@ -4367,6 +4408,7 @@
         brandState.banner = previousBrand.banner;
         brandState.logo = previousBrand.logo;
         brandState.footer = previousBrand.footer;
+        brandState.favicon = previousBrand.favicon;
         brandState.telegram = previousBrand.telegram;
         brandState.nav = Object.assign({}, previousBrand.nav);
         infoPages = previousPages;
@@ -4609,6 +4651,17 @@
         case 'reset-footer':
           handleResetFooterFromAdmin();
           break;
+        case 'reset-favicon':
+          brandState.favicon = '';
+          if (persistBrand()) {
+            applyBrand();
+            updateAdminImagePreviews();
+            setAdminStatus('Browser tab image reset to the default drop icon.', false);
+            showToast('Default browser tab image restored.');
+          } else {
+            setAdminStatus('The browser could not reset the browser tab image.', true);
+          }
+          break;
         case 'reset-catalog':
           resetCatalogToSeed();
           break;
@@ -4648,6 +4701,10 @@
       }
       if (target.id === 'adminFooterInput') {
         handleAdminImageUpload(target, 'footer');
+        return;
+      }
+      if (target.id === 'adminFaviconInput') {
+        handleAdminImageUpload(target, 'favicon');
         return;
       }
       if (target.getAttribute && target.getAttribute('data-page-shot') !== null) {
@@ -5835,6 +5892,7 @@
             banner: isImageData(settings.banner) ? settings.banner : '',
             logo: isImageData(settings.logo) ? settings.logo : '',
             footer: isImageData(settings.footer) ? settings.footer : '',
+            favicon: isImageData(settings.favicon) ? settings.favicon : '',
             telegram: typeof settings.telegram === 'string' ? settings.telegram : DEFAULT_TELEGRAM,
             nav: nav
           }));
