@@ -1,0 +1,42 @@
+name: sync-from-live
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/sync-from-live.yml'
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: download live files
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://drop-store-csxhi6.freebuff.site/app.js?v=${{ github.run_id }}" -o app.js
+          curl -fsSL "https://drop-store-csxhi6.freebuff.site/" -o index.html
+          curl -fsSL "https://drop-store-csxhi6.freebuff.site/styles.css?v=${{ github.run_id }}" -o styles.css
+          curl -fsSL "https://drop-store-csxhi6.freebuff.site/site-data.json?v=${{ github.run_id }}" -o site-data.json
+          echo "== size checks =="
+          app_size=$(stat -c%s app.js 2>/dev/null || echo 0)
+          index_size=$(stat -c%s index.html 2>/dev/null || echo 0)
+          css_size=$(stat -c%s styles.css 2>/dev/null || echo 0)
+          data_size=$(stat -c%s site-data.json 2>/dev/null || echo 0)
+          echo "app.js=$app_size index.html=$index_size styles.css=$css_size site-data.json=$data_size"
+          if [ "$app_size" -lt 100000 ]; then echo "app.js too small: $app_size"; exit 1; fi
+          if [ "$index_size" -lt 10000 ]; then echo "index.html too small: $index_size"; exit 1; fi
+          if [ "$css_size" -lt 10000 ]; then echo "styles.css too small: $css_size"; exit 1; fi
+          if [ "$data_size" -lt 100000 ]; then echo "site-data.json too small: $data_size"; exit 1; fi
+          if ! grep -q '<html' index.html; then echo "index.html missing <html"; exit 1; fi
+          echo "ok"
+      - name: commit and push
+        run: |
+          git config user.name "Freebuff sync"
+          git config user.email "noreply@freebuff.com"
+          git add -A
+          git commit -m "sync from live site $(date -u +%Y-%m-%dT%H:%M:%SZ)" || true
+          git push origin main
