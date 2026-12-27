@@ -19,7 +19,8 @@
     brand: 'dropstore.brand.v1',
     catalog: 'dropstore.catalog.v1',
     adminPin: 'dropstore.adminPin.v1',
-    infoPages: 'dropstore.infoPages.v1'
+    infoPages: 'dropstore.infoPages.v1',
+    githubToken: 'dropstore.githubToken.v1'
   };
   const PROMOS = {
     DROP10: { code: 'DROP10', percent: 10, label: '10% off' }
@@ -2834,7 +2835,17 @@
       + '</div>'
       + '</div>'
       + '<div class="admin-card">'
-      + '<div class="admin-card-head"><div><h3>Save to the live site</h3><p>Every change you save in this admin panel is sent to the live site automatically. If something did not update, tap this button to send it again. No publish key is needed.</p></div></div>'
+      + '<div class="admin-card-head"><div><h3>GitHub save token</h3><p>Paste your GitHub token here. The site uses it to save your changes to GitHub. The token stays in this browser only.</p></div></div>'
+      + '<form class="admin-form" data-admin-form="github-token" novalidate>'
+      + '<div class="admin-grid">'
+      + '<div class="admin-field admin-field--wide"><label for="adminGithubToken">GitHub token</label><input id="adminGithubToken" name="githubToken" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your token" value="' + esc(getGithubToken()) + '"><p class="admin-hint">Leave empty and save to remove the token from this browser.</p></div>'
+      + '</div>'
+      + '<p class="admin-form-msg" data-form-msg role="alert" hidden></p>'
+      + '<div class="admin-form-actions"><button class="admin-btn admin-btn-primary" type="submit">Save token</button></div>'
+      + '</form>'
+      + '</div>'
+      + '<div class="admin-card">'
+      + '<div class="admin-card-head"><div><h3>Save to the live site</h3><p>Every change you save in this admin panel is sent to GitHub automatically. Render then rebuilds your site. If something did not update, tap this button to send it again.</p></div></div>'
       + '<div class="admin-form-actions">'
       + '<button class="admin-btn admin-btn-primary" type="button" data-admin-action="publish-live">' + icon('upload') + ' Save to live site now</button>'
       + '</div>'
@@ -2971,6 +2982,24 @@
   function saveAdminPin(pin) {
     try {
       window.localStorage.setItem(STORAGE_KEYS.adminPin, JSON.stringify(pin));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function getGithubToken() {
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEYS.githubToken);
+      return stored ? JSON.parse(stored) : '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function saveGithubToken(token) {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.githubToken, JSON.stringify(token || ''));
       return true;
     } catch (error) {
       return false;
@@ -4123,6 +4152,23 @@
     showToast('Admin PIN changed.');
   }
 
+  function handleGithubTokenSubmit(form) {
+    const input = adminField(form, 'githubToken');
+    const token = String(input ? input.value : '').trim();
+    if (!saveGithubToken(token)) {
+      setFormMessage(form, 'The browser could not save the token. Check your browser storage and try again.', true);
+      return;
+    }
+    setFormMessage(form, '', false);
+    if (token) {
+      setAdminStatus('GitHub token saved in this browser. You can now save changes to the live site.', false);
+      showToast('GitHub token saved.');
+    } else {
+      setAdminStatus('GitHub token removed from this browser.', false);
+      showToast('GitHub token removed.');
+    }
+  }
+
   async function handleAdminImageUpload(input, kind) {
     const file = input.files && input.files[0];
     if (!file) return;
@@ -4307,23 +4353,10 @@
     };
   }
 
-  var LIVE_SAVE_FALLBACK = 'https://drop-store-csxhi6.freebuff.site';
   var liveSaveTimer = 0;
   var liveSaveReady = false;
   var liveSaveBusy = false;
   var liveSaveQueued = false;
-
-  function postSaveTo(url) {
-    return window.fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-admin-pin': getAdminPin() },
-      body: JSON.stringify(buildBackupPayload())
-    }).then(function (response) {
-      return response.json().catch(function () { return {}; }).then(function (info) {
-        return { response: response, info: info || {} };
-      });
-    });
-  }
 
   function saveToLiveSite(opts) {
     opts = opts || {};
@@ -4331,31 +4364,70 @@
       if (!opts.silent) setAdminStatus('This browser cannot save to the live site. Use a newer browser.', true);
       return Promise.resolve(false);
     }
+    var token = getGithubToken();
+    if (!token) {
+      if (!opts.silent) setAdminStatus('No GitHub token saved. Open Admin > Settings and paste your GitHub token first.', true);
+      return Promise.resolve(false);
+    }
     if (liveSaveBusy) { liveSaveQueued = true; return Promise.resolve(false); }
     liveSaveBusy = true;
     if (!opts.silent) setAdminStatus('Saving to the live site…', false);
 
-    return postSaveTo('/api/save').then(function (result) {
-      // Static hosts (Render) have no /api/save. Fall back to the worker.
-      if (result.response.status === 404 || result.response.status === 405) {
-        return postSaveTo(LIVE_SAVE_FALLBACK + '/api/save');
+    var GITHUB_REPO = 'mamooni/drop-store';
+    var GITHUB_BRANCH = 'main';
+    var GITHUB_FILE = 'site-data.json';
+    var api = 'https://api.github.com/repos/' + GITHUB_REPO + '/contents/' + GITHUB_FILE;
+    var headers = {
+      'authorization': 'Bearer ' + token,
+      'accept': 'application/vnd.github+json',
+      'content-type': 'application/json',
+      'user-agent': 'drop-store-save'
+    };
+
+    var text = JSON.stringify(buildBackupPayload());
+
+    return window.fetch(api + '?ref=' + encodeURIComponent(GITHUB_BRANCH), { headers: headers }).then(function (headRes) {
+      var sha = '';
+      if (headRes.ok) {
+        return headRes.json().then(function (info) {
+          if (info && info.sha) sha = info.sha;
+          return sha;
+        }).catch(function () { return sha; });
       }
-      return result;
-    }).then(function (result) {
-      var response = result.response;
-      var info = result.info;
+      return sha;
+    }).then(function (sha) {
+      var bytes = new TextEncoder().encode(text);
+      var binary = '';
+      for (var i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      var content = btoa(binary);
+      var body = {
+        message: 'Update store data from admin panel',
+        content: content,
+        branch: GITHUB_BRANCH
+      };
+      if (sha) body.sha = sha;
+      return window.fetch(api, {
+        method: 'PUT',
+        headers: headers,
+        body: JSON.stringify(body)
+      });
+    }).then(function (response) {
       if (!response.ok) {
-        var msg = (info && info.error) || 'Could not save to the live site.';
-        if (response.status === 403) msg = 'Wrong admin PIN. Open Settings and check the PIN, then try again.';
-        throw new Error(msg);
+        return response.json().catch(function () { return {}; }).then(function (info) {
+          var msg = (info && (info.message || info.error)) || 'Could not save to GitHub.';
+          if (response.status === 401 || response.status === 403) msg = 'GitHub token is invalid or lacks write access. Check the token in Admin > Settings.';
+          throw new Error(msg);
+        });
       }
       if (!opts.silent) {
-        setAdminStatus('Saved to the live site. Render will show the new content after it rebuilds.', false);
+        setAdminStatus('Saved to GitHub. Render will show the new content after it rebuilds.', false);
         showToast('Saved to live site.');
       }
       return true;
     }).catch(function (error) {
-      if (!opts.silent) setAdminStatus((error && error.message) || 'Could not reach the live site. Check your internet connection and try again.', true);
+      if (!opts.silent) setAdminStatus((error && error.message) || 'Could not reach GitHub. Check your internet connection and try again.', true);
       return false;
     }).then(function (ok) {
       liveSaveBusy = false;
@@ -4723,6 +4795,7 @@
       else if (formType === 'admin-pages') handleAdminPagesSubmit(form);
       else if (formType === 'admin-settings') handleAdminSettingsSubmit(form);
       else if (formType === 'admin-pin') handleAdminPinSubmit(form);
+      else if (formType === 'github-token') handleGithubTokenSubmit(form);
     });
 
     adminLayer.addEventListener('change', function (event) {
@@ -5971,11 +6044,7 @@
 
   function fetchPublishedData() {
     if (!window.fetch) return Promise.resolve(null);
-    return fetchPublishedJson('/api/site-data', 2500).then(function (data) {
-      if (data && data.catalog) return data;
-      /* Static copies of the store (no server) read this file instead. */
-      return fetchPublishedJson('site-data.json', 2500);
-    });
+    return fetchPublishedJson('site-data.json', 2500);
   }
 
   function init() {
