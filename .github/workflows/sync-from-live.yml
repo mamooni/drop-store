@@ -20,7 +20,7 @@ jobs:
           curl -fsSL "https://drop-store-csxhi6.freebuff.site/app.js?v=${{ github.run_id }}" -o app.js
           curl -fsSL "https://drop-store-csxhi6.freebuff.site/" -o index.html
           curl -fsSL "https://drop-store-csxhi6.freebuff.site/styles.css?v=${{ github.run_id }}" -o styles.css
-          curl -fsSL "https://drop-store-csxhi6.freebuff.site/site-data.json?v=${{ github.run_id }}" -o site-data.json
+          curl -fsSL "https://drop-store-csxhi6.freebuff.site/api/site-data" -o site-data.json
           echo "== size checks =="
           app_size=$(stat -c%s app.js 2>/dev/null || echo 0)
           index_size=$(stat -c%s index.html 2>/dev/null || echo 0)
@@ -30,7 +30,7 @@ jobs:
           if [ "$app_size" -lt 100000 ]; then echo "app.js too small: $app_size"; exit 1; fi
           if [ "$index_size" -lt 10000 ]; then echo "index.html too small: $index_size"; exit 1; fi
           if [ "$css_size" -lt 10000 ]; then echo "styles.css too small: $css_size"; exit 1; fi
-          if [ "$data_size" -lt 100000 ]; then echo "site-data.json too small: $data_size"; exit 1; fi
+          if [ "$data_size" -lt 900000 ]; then echo "site-data.json too small: $data_size"; exit 1; fi
           if ! grep -q '<html' index.html; then echo "index.html missing <html"; exit 1; fi
           echo "ok"
       - name: commit and push
