@@ -5911,16 +5911,29 @@
     }
   }
 
-  function fetchPublishedData() {
-    if (!window.fetch) return Promise.resolve(null);
-    return window.fetch('/api/site-data', { cache: 'no-store' }).then(function (response) {
-      return response.ok ? response.json() : null;
-    }).catch(function () { return null; }).then(function (data) {
-      if (data && data.catalog) return data;
-      /* Static copies of the store (no server) read this file instead. */
-      return window.fetch('site-data.json', { cache: 'no-store' }).then(function (response) {
+  function fetchPublishedJson(url, timeoutMs) {
+    if (typeof window.AbortController !== 'function') {
+      return window.fetch(url, { cache: 'no-store' }).then(function (response) {
         return response.ok ? response.json() : null;
       }).catch(function () { return null; });
+    }
+    const controller = new window.AbortController();
+    const timer = window.setTimeout(function () { controller.abort(); }, timeoutMs);
+    return window.fetch(url, { cache: 'no-store', signal: controller.signal }).then(function (response) {
+      window.clearTimeout(timer);
+      return response.ok ? response.json() : null;
+    }).catch(function () {
+      window.clearTimeout(timer);
+      return null;
+    });
+  }
+
+  function fetchPublishedData() {
+    if (!window.fetch) return Promise.resolve(null);
+    return fetchPublishedJson('/api/site-data', 2500).then(function (data) {
+      if (data && data.catalog) return data;
+      /* Static copies of the store (no server) read this file instead. */
+      return fetchPublishedJson('site-data.json', 2500);
     });
   }
 
@@ -5938,8 +5951,37 @@
     window.setInterval(function () { updateCountdown(false); }, 250);
   }
 
-  fetchPublishedData().then(function (data) {
-    applyPublishedBackup(data);
-    init();
-  });
+  function hasLocalStore() {
+    try {
+      return window.localStorage.getItem(STORAGE_KEYS.catalog) !== null
+        && window.localStorage.getItem(STORAGE_KEYS.brand) !== null
+        && window.localStorage.getItem(STORAGE_KEYS.infoPages) !== null
+        && window.localStorage.getItem(STORAGE_KEYS.adminPin) !== null;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function revealApp() {
+    document.documentElement.classList.remove('app-booting');
+  }
+
+  function startApp() {
+    try {
+      init();
+    } catch (error) {
+      /* Keep the store visible even if a saved value is broken. */
+    }
+    revealApp();
+  }
+
+  /* Cover the page until the saved content is ready, so visitors never see the default store first. */
+  if (hasLocalStore()) {
+    startApp();
+  } else {
+    fetchPublishedData().then(function (data) {
+      applyPublishedBackup(data);
+      startApp();
+    });
+  }
 })();
