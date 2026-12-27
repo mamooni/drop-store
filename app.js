@@ -1265,6 +1265,7 @@
   function persistBrand() {
     try {
       window.localStorage.setItem(STORAGE_KEYS.brand, JSON.stringify(brandState));
+      if (liveSaveReady) scheduleLiveSave();
       return true;
     } catch (error) {
       return false;
@@ -1807,7 +1808,9 @@
   }
 
   function persistInfoPages() {
-    return save(STORAGE_KEYS.infoPages, { version: 1, pages: infoPages });
+    const ok = save(STORAGE_KEYS.infoPages, { version: 1, pages: infoPages });
+    if (ok && liveSaveReady) scheduleLiveSave();
+    return ok;
   }
 
   function getInfoPage(key) {
@@ -2085,6 +2088,7 @@
   function persistCatalog() {
     try {
       window.localStorage.setItem(STORAGE_KEYS.catalog, JSON.stringify(catalogState));
+      if (liveSaveReady) scheduleLiveSave();
       return true;
     } catch (error) {
       return false;
@@ -2830,10 +2834,9 @@
       + '</div>'
       + '</div>'
       + '<div class="admin-card">'
-      + '<div class="admin-card-head"><div><h3>Publish to the live site</h3><p>Sends the store in this browser to the live site: categories, sub-groups, products, photos, header images, Telegram settings, page text and the Admin PIN. Every visitor then sees this content. Type the publish key, then tap the button.</p></div></div>'
-      + '<div class="admin-field"><label for="adminPublishKey">Publish key</label><input id="adminPublishKey" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Type the publish key"></div>'
+      + '<div class="admin-card-head"><div><h3>Save to the live site</h3><p>Every change you save in this admin panel is sent to the live site automatically. If something did not update, tap this button to send it again. No publish key is needed.</p></div></div>'
       + '<div class="admin-form-actions">'
-      + '<button class="admin-btn admin-btn-primary" type="button" data-admin-action="publish-live">' + icon('upload') + ' Publish to live site</button>'
+      + '<button class="admin-btn admin-btn-primary" type="button" data-admin-action="publish-live">' + icon('upload') + ' Save to live site now</button>'
       + '</div>'
       + '</div>';
   }
@@ -4115,6 +4118,7 @@
     if (newInput) newInput.value = '';
     if (confirmInput) confirmInput.value = '';
     setFormMessage(form, '', false);
+    if (liveSaveReady) scheduleLiveSave();
     setAdminStatus('Admin PIN changed. Use the new PIN the next time you unlock the Admin Panel.', false);
     showToast('Admin PIN changed.');
   }
@@ -4303,34 +4307,70 @@
     };
   }
 
-  function publishLiveSite() {
-    const keyInput = $('adminPublishKey');
-    const key = keyInput ? keyInput.value.trim() : '';
-    if (!key) {
-      setAdminStatus('Type the publish key first.', true);
-      if (keyInput) keyInput.focus();
-      return;
-    }
-    if (!window.fetch) {
-      setAdminStatus('This browser cannot publish. Use a newer browser.', true);
-      return;
-    }
-    setAdminStatus('Publishing to the live site…', false);
-    window.fetch('/api/site-data', {
+  var LIVE_SAVE_FALLBACK = 'https://drop-store-csxhi6.freebuff.site';
+  var liveSaveTimer = 0;
+  var liveSaveReady = false;
+  var liveSaveBusy = false;
+  var liveSaveQueued = false;
+
+  function postSaveTo(url) {
+    return window.fetch(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-publish-key': key },
+      headers: { 'content-type': 'application/json', 'x-admin-pin': getAdminPin() },
       body: JSON.stringify(buildBackupPayload())
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (info) {
-        if (response.status === 404 || response.status === 405) throw new Error('This copy of the store cannot publish. Open the hosted store to publish from your phone.');
-        if (!response.ok) throw new Error((info && info.error) || 'Could not publish. Check the publish key and try again.');
-        setAdminStatus('Published. Every visitor now sees this content on the live site.', false);
-        showToast('Live site updated.');
+        return { response: response, info: info || {} };
       });
-    }).catch(function (error) {
-      setAdminStatus((error && error.message) || 'Could not reach the live site. Check your internet connection and try again.', true);
     });
   }
+
+  function saveToLiveSite(opts) {
+    opts = opts || {};
+    if (!window.fetch) {
+      if (!opts.silent) setAdminStatus('This browser cannot save to the live site. Use a newer browser.', true);
+      return Promise.resolve(false);
+    }
+    if (liveSaveBusy) { liveSaveQueued = true; return Promise.resolve(false); }
+    liveSaveBusy = true;
+    if (!opts.silent) setAdminStatus('Saving to the live site…', false);
+
+    return postSaveTo('/api/save').then(function (result) {
+      // Static hosts (Render) have no /api/save. Fall back to the worker.
+      if (result.response.status === 404 || result.response.status === 405) {
+        return postSaveTo(LIVE_SAVE_FALLBACK + '/api/save');
+      }
+      return result;
+    }).then(function (result) {
+      var response = result.response;
+      var info = result.info;
+      if (!response.ok) {
+        var msg = (info && info.error) || 'Could not save to the live site.';
+        if (response.status === 403) msg = 'Wrong admin PIN. Open Settings and check the PIN, then try again.';
+        throw new Error(msg);
+      }
+      if (!opts.silent) {
+        setAdminStatus('Saved to the live site. Render will show the new content after it rebuilds.', false);
+        showToast('Saved to live site.');
+      }
+      return true;
+    }).catch(function (error) {
+      if (!opts.silent) setAdminStatus((error && error.message) || 'Could not reach the live site. Check your internet connection and try again.', true);
+      return false;
+    }).then(function (ok) {
+      liveSaveBusy = false;
+      if (liveSaveQueued) { liveSaveQueued = false; return saveToLiveSite({ silent: true }); }
+      return ok;
+    });
+  }
+
+  function scheduleLiveSave() {
+    window.clearTimeout(liveSaveTimer);
+    liveSaveTimer = window.setTimeout(function () { saveToLiveSite({ silent: false }); }, 400);
+  }
+
+  // Backward name (old button/action).
+  function publishLiveSite() { return saveToLiveSite({ silent: false }); }
 
   function exportAdminBackup() {
     const payload = buildBackupPayload();
@@ -5869,19 +5909,20 @@
      Init
      ------------------------------------------------------------------------ */
 
-  /* Published store content from the live site. It fills an empty browser only. */
-  function applyPublishedBackup(data) {
+  /* Published store content is the source of truth. */
+  function applyPublishedBackup(data, force) {
     try {
       if (!data || typeof data !== 'object') return;
       const rawCatalog = data.catalog && Array.isArray(data.catalog.categories) ? data.catalog : null;
       const settings = data.settings && typeof data.settings === 'object' ? data.settings : null;
       const rawPages = data.infoPages && typeof data.infoPages === 'object' ? (data.infoPages.pages || data.infoPages) : null;
       const empty = function (key) { return window.localStorage.getItem(key) === null; };
-      if (rawCatalog && empty(STORAGE_KEYS.catalog)) {
+      const canWrite = function (key) { return force || empty(key); };
+      if (rawCatalog && canWrite(STORAGE_KEYS.catalog)) {
         window.localStorage.setItem(STORAGE_KEYS.catalog, JSON.stringify(rawCatalog));
       }
       if (settings) {
-        if (empty(STORAGE_KEYS.brand)) {
+        if (canWrite(STORAGE_KEYS.brand)) {
           const nav = {};
           NAV_KEYS.forEach(function (key) {
             nav[key] = settings.nav && typeof settings.nav[key] === 'string' && settings.nav[key].trim()
@@ -5899,11 +5940,11 @@
             nav: nav
           }));
         }
-        if (typeof settings.adminPin === 'string' && /^\d{4,8}$/.test(settings.adminPin) && empty(STORAGE_KEYS.adminPin)) {
+        if (typeof settings.adminPin === 'string' && /^\d{4,8}$/.test(settings.adminPin) && canWrite(STORAGE_KEYS.adminPin)) {
           window.localStorage.setItem(STORAGE_KEYS.adminPin, JSON.stringify(settings.adminPin));
         }
       }
-      if (rawPages && empty(STORAGE_KEYS.infoPages)) {
+      if (rawPages && canWrite(STORAGE_KEYS.infoPages)) {
         window.localStorage.setItem(STORAGE_KEYS.infoPages, JSON.stringify({ version: 1, pages: rawPages }));
       }
     } catch (error) {
@@ -5944,6 +5985,7 @@
     initAdmin();
     initAdminLock();
     initInfoPages();
+    liveSaveReady = true;
     populateTimezones();
     renderAccordions();
     updateBagUI(false);
@@ -5976,12 +6018,10 @@
   }
 
   /* Cover the page until the saved content is ready, so visitors never see the default store first. */
-  if (hasLocalStore()) {
+  fetchPublishedData().then(function (data) {
+    if (data) {
+      applyPublishedBackup(data, true);
+    }
     startApp();
-  } else {
-    fetchPublishedData().then(function (data) {
-      applyPublishedBackup(data);
-      startApp();
-    });
-  }
+  });
 })();
