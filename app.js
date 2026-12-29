@@ -2133,12 +2133,22 @@
     return /^[A-Za-z0-9_]{3,32}$/.test(handle) ? handle : '';
   }
 
-  function supportActionButtonsHTML(label) {
+  function supportHandles() {
+    const first = telegramHandle();
     const second = telegramHandle2();
-    if (!second || second === telegramHandle()) {
+    return second && second !== first ? [first, second] : [first];
+  }
+
+  function hasSecondTelegram() {
+    return supportHandles().length > 1;
+  }
+
+  function supportActionButtonsHTML(label) {
+    const handles = supportHandles();
+    if (handles.length < 2) {
       return '<button class="btn btn-primary btn-block" type="button" data-action="live-support">' + icon('chat') + ' ' + esc(label) + '</button>';
     }
-    return '<button class="btn btn-primary btn-block" type="button" data-action="live-support">' + icon('chat') + ' Support 1 on Telegram</button>'
+    return '<button class="btn btn-primary btn-block" type="button" data-action="live-support-1">' + icon('chat') + ' Support 1 on Telegram</button>'
       + '<button class="btn btn-ghost btn-block" type="button" data-action="live-support-2">' + icon('chat') + ' Support 2 on Telegram</button>';
   }
 
@@ -2178,8 +2188,29 @@
     return lines.join('\n');
   }
 
+  function telegramOrderUrlFor(product, handle) {
+    return 'https://t.me/' + handle + '?text=' + encodeURIComponent(orderMessage(product));
+  }
+
   function telegramOrderUrl(product) {
-    return 'https://t.me/' + telegramHandle() + '?text=' + encodeURIComponent(orderMessage(product));
+    return telegramOrderUrlFor(product, telegramHandle());
+  }
+
+  function telegramPickSheet(opts) {
+    const product = opts && opts.productId ? PRODUCT_MAP[opts.productId] : null;
+    const handles = supportHandles();
+    const lead = product
+      ? 'Choose the Telegram account you want to write to. Your order details for <strong>' + esc(balanceText(product.name)) + '</strong> will be ready in the chat.'
+      : 'Choose the Telegram account you want to write to. Both accounts can help you.';
+    const buttons = handles.map(function (handle, index) {
+      const href = product ? telegramOrderUrlFor(product, handle) : 'https://t.me/' + handle;
+      const label = handles.length > 1 ? 'Support ' + (index + 1) + ' · @' + handle : 'Contact Support on Telegram';
+      return '<a class="btn ' + (index === 0 ? 'btn-primary' : 'btn-ghost') + ' btn-block" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + icon('chat') + ' ' + esc(label) + '</a>';
+    }).join('');
+    return '<p class="sheet-lead">' + lead + '</p>'
+      + '<div class="sheet-actions">' + buttons
+      + '<button class="btn btn-ghost btn-block" type="button" data-close-sheet>Cancel</button>'
+      + '</div>';
   }
 
   function openTelegramOrder(product) {
@@ -5314,6 +5345,7 @@
     'vouchers': { eyebrow: 'DIGITAL VOUCHERS', title: 'Vouchers', render: vouchersSheet },
     'order-lookup': { eyebrow: 'FIND YOUR ORDER', title: 'Order lookup', render: orderLookupSheet },
     'support': { eyebrow: 'WE ARE HERE TO HELP', title: 'Live support', render: supportSheet },
+    'choose-support': { eyebrow: 'CHOOSE SUPPORT', title: 'Choose support', render: telegramPickSheet },
     'trust': { eyebrow: 'WHY SHOP WITH US', title: 'Why shop with us', render: trustSheet },
     'community': { eyebrow: 'DROP ALERTS & SHARING', title: 'Community', render: communitySheet }
   };
@@ -5840,8 +5872,17 @@
         break;
 
       case 'live-support':
+        if (hasSecondTelegram()) {
+          openSheet('choose-support');
+        } else {
+          openTelegramSupport();
+          showToast('Opening LIVE SUPPORT on Telegram.');
+        }
+        break;
+
+      case 'live-support-1':
         openTelegramSupport();
-        showToast('Opening LIVE SUPPORT on Telegram.');
+        showToast('Opening Support 1 on Telegram.');
         break;
 
       case 'live-support-2':
@@ -5851,8 +5892,12 @@
 
       case 'buy':
         if (PRODUCT_MAP[id]) {
-          openTelegramOrder(PRODUCT_MAP[id]);
-          showToast('Opening Telegram with your order filled in.');
+          if (hasSecondTelegram()) {
+            openSheet('choose-support', { productId: id });
+          } else {
+            openTelegramOrder(PRODUCT_MAP[id]);
+            showToast('Opening Telegram with your order filled in.');
+          }
         }
         break;
 
