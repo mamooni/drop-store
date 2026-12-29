@@ -1216,7 +1216,7 @@
   function isAllowedImageFile(file, allowedTypes) {
     return Boolean(file) && (allowedTypes.indexOf(file.type) !== -1 || isAvifFile(file));
   }
-  const brandState = { name: BRAND_DEFAULTS.name, title: BRAND_DEFAULTS.title, banner: '', logo: '', footer: '', favicon: '', telegram: DEFAULT_TELEGRAM, nav: Object.assign({}, NAV_DEFAULTS) };
+  const brandState = { name: BRAND_DEFAULTS.name, title: BRAND_DEFAULTS.title, banner: '', logo: '', footer: '', favicon: '', telegram: DEFAULT_TELEGRAM, telegram2: '', nav: Object.assign({}, NAV_DEFAULTS) };
 
   const FAVICON_DEFAULT = 'favicon.svg';
   const brandLink = $('brandLink');
@@ -1256,6 +1256,7 @@
     if (isImageData(raw.logo)) brandState.logo = raw.logo;
     if (isImageData(raw.footer)) brandState.footer = raw.footer;
     if (typeof raw.telegram === 'string' && /^[A-Za-z0-9_]{3,32}$/.test(raw.telegram)) brandState.telegram = raw.telegram;
+    if (typeof raw.telegram2 === 'string' && /^[A-Za-z0-9_]{3,32}$/.test(raw.telegram2)) brandState.telegram2 = raw.telegram2;
     if (raw.nav && typeof raw.nav === 'object') {
       NAV_KEYS.forEach(function (key) {
         if (typeof raw.nav[key] === 'string' && raw.nav[key].trim()) brandState.nav[key] = cleanText(raw.nav[key], 24);
@@ -2127,6 +2128,29 @@
     return String(brandState.telegram || DEFAULT_TELEGRAM).replace(/^@+/, '') || DEFAULT_TELEGRAM;
   }
 
+  function telegramHandle2() {
+    const handle = String(brandState.telegram2 || '').replace(/^@+/, '');
+    return /^[A-Za-z0-9_]{3,32}$/.test(handle) ? handle : '';
+  }
+
+  function supportActionButtonsHTML(label) {
+    const second = telegramHandle2();
+    if (!second || second === telegramHandle()) {
+      return '<button class="btn btn-primary btn-block" type="button" data-action="live-support">' + icon('chat') + ' ' + esc(label) + '</button>';
+    }
+    return '<button class="btn btn-primary btn-block" type="button" data-action="live-support">' + icon('chat') + ' Support 1 on Telegram</button>'
+      + '<button class="btn btn-ghost btn-block" type="button" data-action="live-support-2">' + icon('chat') + ' Support 2 on Telegram</button>';
+  }
+
+  function supportLinksHTML() {
+    const second = telegramHandle2();
+    let html = '<a class="btn btn-primary btn-block" href="https://t.me/' + esc(telegramHandle()) + '" target="_blank" rel="noopener noreferrer">' + icon('chat') + ' ' + esc(second && second !== telegramHandle() ? 'Support 1 on Telegram' : 'Contact Support on Telegram') + '</a>';
+    if (second && second !== telegramHandle()) {
+      html += '<a class="btn btn-ghost btn-block" href="https://t.me/' + esc(second) + '" target="_blank" rel="noopener noreferrer">' + icon('chat') + ' Support 2 on Telegram</a>';
+    }
+    return html;
+  }
+
   function openExternalUrl(url) {
     const link = document.createElement('a');
     link.href = url;
@@ -2164,6 +2188,11 @@
 
   function openTelegramSupport() {
     openExternalUrl('https://t.me/' + telegramHandle());
+  }
+
+  function openTelegramSupport2() {
+    const second = telegramHandle2();
+    if (second) openExternalUrl('https://t.me/' + second);
   }
 
   function productRowHTML(product) {
@@ -2797,10 +2826,11 @@
       + '</div>'
       + '</div>'
       + '<div class="admin-card">'
-      + '<div class="admin-card-head"><div><h3>Brand text &amp; Telegram checkout</h3><p>Buy, Copy and LIVE SUPPORT use this Telegram username. The brand text shows in the header only when no logo is uploaded.</p></div></div>'
+      + '<div class="admin-card-head"><div><h3>Brand text &amp; Telegram checkout</h3><p>Buy and Copy use the first Telegram username. Support 1 uses it too. Add a second username to show a Support 2 button on the site. The brand text shows in the header only when no logo is uploaded.</p></div></div>'
       + '<div class="admin-grid">'
       + '<div class="admin-field admin-field--wide"><label for="adminBrandNameInput">Brand text (shown when no logo is uploaded)</label><input id="adminBrandNameInput" name="brandName" type="text" maxlength="20" autocomplete="off" spellcheck="false" value="' + esc(brandState.name) + '"></div>'
       + '<div class="admin-field"><label for="adminTelegramInput">Telegram username (without @)</label><div class="admin-prefix"><span>t.me/</span><input id="adminTelegramInput" name="telegram" type="text" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(brandState.telegram || '') + '"></div><p class="admin-hint">Letters, numbers and underscores only. Do not type the @ sign.</p></div>'
+      + '<div class="admin-field"><label for="adminTelegram2Input">Second Telegram username (optional)</label><div class="admin-prefix"><span>t.me/</span><input id="adminTelegram2Input" name="telegram2" type="text" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(brandState.telegram2 || '') + '"></div><p class="admin-hint">Leave empty to show one support button. Letters, numbers and underscores only. Do not type the @ sign.</p></div>'
       + '<div class="admin-field admin-field--wide"><label for="adminTabTitleInput">Browser tab title</label><input id="adminTabTitleInput" name="tabTitle" type="text" maxlength="80" autocomplete="off" value="' + esc(brandState.title) + '"><p class="admin-hint">Shown in the browser tab on the storefront. Page views show the page title first, then your brand name.</p></div>'
       + '</div>'
       + '</div>'
@@ -2896,15 +2926,21 @@
   }
 
   function updateFaviconFallback() {
-    if (!faviconLink) return;
+    /* faviconLink is only a presence check; the links are recreated below. */
     const hasCustom = Boolean(brandState.favicon);
     const href = hasCustom ? brandState.favicon : FAVICON_DEFAULT;
-    const links = document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]');
-    Array.prototype.forEach.call(links, function (link) {
+    const rels = ['icon', 'apple-touch-icon'];
+    rels.forEach(function (rel) {
+      const existing = document.querySelectorAll('link[rel="' + rel + '"]');
+      Array.prototype.forEach.call(existing, function (el) { if (el && el.parentNode) el.parentNode.removeChild(el); });
+      const link = document.createElement('link');
+      link.rel = rel;
       link.href = href;
-      if (link.getAttribute('rel') === 'icon') link.setAttribute('type', hasCustom ? 'image/png' : 'image/svg+xml');
-      if (hasCustom) link.removeAttribute('data-fallback');
-      else link.setAttribute('data-fallback', 'true');
+      if (rel === 'icon') {
+        link.type = hasCustom ? 'image/png' : 'image/svg+xml';
+        if (hasCustom) link.setAttribute('sizes', 'any');
+      }
+      document.head.appendChild(link);
     });
   }
 
@@ -3749,21 +3785,35 @@
   function handleAdminSettingsSubmit(form) {
     const nameInput = adminField(form, 'brandName');
     const telegramInput = adminField(form, 'telegram');
+    const telegram2Input = adminField(form, 'telegram2');
     const tabTitleInput = adminField(form, 'tabTitle');
     const name = cleanText(nameInput ? nameInput.value : '', 20) || BRAND_DEFAULTS.name;
     const tabTitle = cleanText(tabTitleInput ? tabTitleInput.value : '', 80) || BRAND_DEFAULTS.title;
     let telegram = String(telegramInput ? telegramInput.value : '').trim();
     telegram = telegram.replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '').replace(/^@+/, '').replace(/\/+$/, '');
+    let telegram2 = String(telegram2Input ? telegram2Input.value : '').trim();
+    telegram2 = telegram2.replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '').replace(/^@+/, '').replace(/\/+$/, '');
 
     if (!/^[A-Za-z0-9_]{3,32}$/.test(telegram)) {
       setFormMessage(form, 'Enter a Telegram username with 3 to 32 letters, numbers or underscores. Do not type the @ sign.', true);
       if (telegramInput) telegramInput.focus();
       return;
     }
+    if (telegram2 && !/^[A-Za-z0-9_]{3,32}$/.test(telegram2)) {
+      setFormMessage(form, 'Enter a second Telegram username with 3 to 32 letters, numbers or underscores, or leave it empty. Do not type the @ sign.', true);
+      if (telegram2Input) telegram2Input.focus();
+      return;
+    }
+    if (telegram2 && telegram2 === telegram) {
+      setFormMessage(form, 'The second Telegram username must be different from the first one.', true);
+      if (telegram2Input) telegram2Input.focus();
+      return;
+    }
 
     brandState.name = name;
     brandState.title = tabTitle;
     brandState.telegram = telegram;
+    brandState.telegram2 = telegram2;
     NAV_KEYS.forEach(function (key) {
       const input = adminField(form, 'nav-' + key);
       brandState.nav[key] = cleanText(input ? input.value : '', 24) || NAV_DEFAULTS[key];
@@ -3776,12 +3826,13 @@
     if (nameInput) nameInput.value = brandState.name;
     if (tabTitleInput) tabTitleInput.value = brandState.title;
     if (telegramInput) telegramInput.value = telegram;
+    if (telegram2Input) telegram2Input.value = telegram2;
     NAV_KEYS.forEach(function (key) {
       const input = adminField(form, 'nav-' + key);
       if (input) input.value = brandState.nav[key];
     });
     setFormMessage(form, '', false);
-    setAdminStatus('Settings saved. Telegram buttons now open t.me/' + telegram + '. Navigation bar labels are updated.', false);
+    setAdminStatus('Settings saved. Telegram buttons now open t.me/' + telegram + (telegram2 ? ' and t.me/' + telegram2 : '') + '. Navigation bar labels are updated.', false);
     showToast('Settings saved.');
   }
 
@@ -4341,6 +4392,7 @@
         brandName: brandState.name,
         tabTitle: brandState.title,
         telegram: brandState.telegram || DEFAULT_TELEGRAM,
+        telegram2: brandState.telegram2 || '',
         banner: brandState.banner,
         logo: brandState.logo,
         footer: brandState.footer,
@@ -4386,47 +4438,54 @@
 
     var text = JSON.stringify(buildBackupPayload());
 
-    return window.fetch(api + '?ref=' + encodeURIComponent(GITHUB_BRANCH), { headers: headers }).then(function (headRes) {
-      var sha = '';
-      if (headRes.ok) {
-        return headRes.json().then(function (info) {
-          if (info && info.sha) sha = info.sha;
-          return sha;
-        }).catch(function () { return sha; });
-      }
-      return sha;
-    }).then(function (sha) {
-      var bytes = new TextEncoder().encode(text);
-      var binary = '';
-      for (var i = 0; i < bytes.length; i += 0x8000) {
-        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-      }
-      var content = btoa(binary);
-      var body = {
-        message: 'Update store data from admin panel',
-        content: content,
-        branch: GITHUB_BRANCH
-      };
-      if (sha) body.sha = sha;
-      return window.fetch(api, {
-        method: 'PUT',
-        headers: headers,
-        body: JSON.stringify(body)
-      });
-    }).then(function (response) {
-      if (!response.ok) {
-        return response.json().catch(function () { return {}; }).then(function (info) {
-          var msg = (info && (info.message || info.error)) || 'Could not save to GitHub.';
-          if (response.status === 401 || response.status === 403) msg = 'GitHub token is invalid or lacks write access. Check the token in Admin > Settings.';
-          throw new Error(msg);
+    function attempt(tryNo) {
+      return window.fetch(api + '?ref=' + encodeURIComponent(GITHUB_BRANCH) + '&_ts=' + Date.now(), { headers: headers, cache: 'no-store' }).then(function (headRes) {
+        var sha = '';
+        if (headRes.ok) {
+          return headRes.json().then(function (info) {
+            if (info && info.sha) sha = info.sha;
+            return sha;
+          }).catch(function () { return sha; });
+        }
+        return sha;
+      }).then(function (sha) {
+        var bytes = new TextEncoder().encode(text);
+        var binary = '';
+        for (var i = 0; i < bytes.length; i += 0x8000) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        }
+        var content = btoa(binary);
+        var body = {
+          message: 'Update store data from admin panel',
+          content: content,
+          branch: GITHUB_BRANCH
+        };
+        if (sha) body.sha = sha;
+        return window.fetch(api, {
+          method: 'PUT',
+          headers: headers,
+          body: JSON.stringify(body)
         });
-      }
-      if (!opts.silent) {
-        setAdminStatus('Saved to GitHub. Render will show the new content after it rebuilds.', false);
-        showToast('Saved to live site.');
-      }
-      return true;
-    }).catch(function (error) {
+      }).then(function (response) {
+        if (!response.ok) {
+          return response.json().catch(function () { return {}; }).then(function (info) {
+            var msg = (info && (info.message || info.error)) || 'Could not save to GitHub.';
+            if (response.status === 401 || response.status === 403) msg = 'GitHub token is invalid or lacks write access. Check the token in Admin > Settings.';
+            if (response.status === 409 && tryNo < 2) {
+              return attempt(tryNo + 1);
+            }
+            throw new Error(msg);
+          });
+        }
+        if (!opts.silent) {
+          setAdminStatus('Saved to GitHub. Render will show the new content after it rebuilds.', false);
+          showToast('Saved to live site.');
+        }
+        return true;
+      });
+    }
+
+    return attempt(0).catch(function (error) {
       if (!opts.silent) setAdminStatus((error && error.message) || 'Could not reach GitHub. Check your internet connection and try again.', true);
       return false;
     }).then(function (ok) {
@@ -4482,7 +4541,7 @@
       const nextCatalog = normalizeCatalog(rawCatalog);
       const settings = data && typeof data === 'object' ? (data.settings || data.brand || null) : null;
       const previousCatalog = catalogState;
-      const previousBrand = { name: brandState.name, title: brandState.title, banner: brandState.banner, logo: brandState.logo, footer: brandState.footer, favicon: brandState.favicon, telegram: brandState.telegram, nav: Object.assign({}, brandState.nav) };
+      const previousBrand = { name: brandState.name, title: brandState.title, banner: brandState.banner, logo: brandState.logo, footer: brandState.footer, favicon: brandState.favicon, telegram: brandState.telegram, telegram2: brandState.telegram2, nav: Object.assign({}, brandState.nav) };
       const previousPin = getAdminPin();
       let nextPin = previousPin;
 
@@ -4498,6 +4557,11 @@
         if (typeof settings.telegram === 'string') {
           const importedHandle = settings.telegram.trim().replace(/^@+/, '');
           if (/^[A-Za-z0-9_]{3,32}$/.test(importedHandle)) brandState.telegram = importedHandle;
+        }
+        brandState.telegram2 = '';
+        if (typeof settings.telegram2 === 'string') {
+          const importedHandle2 = settings.telegram2.trim().replace(/^@+/, '');
+          if (/^[A-Za-z0-9_]{3,32}$/.test(importedHandle2)) brandState.telegram2 = importedHandle2;
         }
         if (settings.nav && typeof settings.nav === 'object') {
           NAV_KEYS.forEach(function (key) {
@@ -4524,6 +4588,7 @@
         brandState.footer = previousBrand.footer;
         brandState.favicon = previousBrand.favicon;
         brandState.telegram = previousBrand.telegram;
+        brandState.telegram2 = previousBrand.telegram2;
         brandState.nav = Object.assign({}, previousBrand.nav);
         infoPages = previousPages;
         rebuildProductMap();
@@ -5031,9 +5096,7 @@
       + '<details class="faq-item"><summary><span>Can I change the time zone?</span>' + icon('chevron-down', 'faq-chevron') + '</summary><div class="faq-body"><p>Yes. Open the <strong>Time Zone</strong> card at the top of the page and choose your city. The countdown and drop schedule update at once.</p></div></details>'
       + '<details class="faq-item"><summary><span>How do I use a promo code?</span>' + icon('chevron-down', 'faq-chevron') + '</summary><div class="faq-body"><p>Add an item to your bag, then enter the code in the promo field. You can also open <strong>Vouchers</strong> from the menu and copy <strong>DROP10</strong>.</p></div></details>'
       + '</div>'
-      + '<div class="sheet-actions">'
-      + '<a class="btn btn-primary btn-block" href="https://t.me/' + esc(telegramHandle()) + '" target="_blank" rel="noopener noreferrer">' + icon('chat') + ' Contact Support on Telegram</a>'
-      + '</div>';
+      + '<div class="sheet-actions">' + supportLinksHTML() + '</div>';
   }
 
   function trustBadgesHTML() {
@@ -5049,7 +5112,7 @@
     return '<p class="sheet-lead">' + esc(base.lead) + '</p>'
       + editorialBodyHTML(base.body, [])
       + trustBadgesHTML()
-      + '<div class="sheet-actions"><button class="btn btn-primary btn-block" type="button" data-action="live-support">' + icon('chat') + ' Ask the admin on Telegram</button></div>';
+      + '<div class="sheet-actions">' + supportActionButtonsHTML('Ask the admin on Telegram') + '</div>';
   }
 
   function communityExtrasHTML() {
@@ -5482,14 +5545,14 @@
 
     if (key === 'how-to-buy') {
       html += items.length ? tutorialStepsHTML(items, page.images) : '<p class="mini-note">No steps yet. Add them in the Admin Panel.</p>' + tutorialStepsHTML([], page.images);
-      html += '<div class="page-actions"><button class="btn btn-primary btn-block" type="button" data-action="live-support">' + icon('chat') + ' Contact Support on Telegram</button></div>';
+      html += '<div class="page-actions">' + supportActionButtonsHTML('Contact Support on Telegram') + '</div>';
       return html;
     }
 
     if (key === 'tutorials') {
       html += editorialArticleHTML(page, items);
       html += '<div class="page-actions">'
-        + '<button class="btn btn-primary btn-block" type="button" data-action="live-support">' + icon('chat') + ' Contact Support on Telegram</button>'
+        + supportActionButtonsHTML('Contact Support on Telegram')
         + '<button class="btn btn-ghost btn-block" type="button" data-page="how-to-buy">How to buy</button>'
         + '</div>';
       return html;
@@ -5507,7 +5570,7 @@
       html += editorialArticleHTML(page, items);
       html += communityExtrasHTML();
       html += '<div class="page-actions">'
-        + '<button class="btn btn-primary btn-block" type="button" data-action="live-support">' + icon('chat') + ' Contact Support on Telegram</button>'
+        + supportActionButtonsHTML('Contact Support on Telegram')
         + '<button class="btn btn-ghost btn-block" type="button" data-page="how-to-buy">How to buy</button>'
         + '</div>';
       return html;
@@ -5541,7 +5604,7 @@
       html += editorialArticleHTML(page, items);
       html += trustBadgesHTML();
       html += '<div class="page-actions">'
-        + '<button class="btn btn-primary btn-block" type="button" data-action="live-support">' + icon('chat') + ' Ask the admin on Telegram</button>'
+        + supportActionButtonsHTML('Ask the admin on Telegram')
         + '<button class="btn btn-ghost btn-block" type="button" data-page="tutorials">Read the tutorials</button>'
         + '</div>';
       return html;
@@ -5781,6 +5844,11 @@
         showToast('Opening LIVE SUPPORT on Telegram.');
         break;
 
+      case 'live-support-2':
+        openTelegramSupport2();
+        showToast('Opening Support 2 on Telegram.');
+        break;
+
       case 'buy':
         if (PRODUCT_MAP[id]) {
           openTelegramOrder(PRODUCT_MAP[id]);
@@ -6010,6 +6078,7 @@
             footer: isImageData(settings.footer) ? settings.footer : '',
             favicon: isImageData(settings.favicon) ? settings.favicon : '',
             telegram: typeof settings.telegram === 'string' ? settings.telegram : DEFAULT_TELEGRAM,
+            telegram2: typeof settings.telegram2 === 'string' ? settings.telegram2 : '',
             nav: nav
           }));
         }
